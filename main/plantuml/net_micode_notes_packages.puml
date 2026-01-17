@@ -1,0 +1,57 @@
+@startuml
+' Strict UML package diagram for `net.micode.notes`
+
+' Top-level package
+package "net.micode.notes" {
+  package data
+  package model
+  package ui
+  package widget
+  package tool
+  package gtask {
+    package data
+    package remote
+    package exception
+  }
+}
+
+' Package dependencies (UML dependency = dashed arrow with open arrow head)
+' UI depends on model and data
+ui ..> model : "uses"
+ui ..> data  : "reads/writes via ContentResolver"
+
+' Widget depends on data (via ContentResolver) and ui (Intents)
+widget ..> data : "query via ContentResolver"
+widget ..> ui   : "start Activity (Intent)"
+
+' Model depends on data for persistence
+model ..> data : "persist via ContentResolver / NotesProvider"
+
+' Tools are utilities used by multiple packages
+tool ..> data  : "backup/import, optional DB access"
+tool ..> model : "serialize/parse Note/WorkingNote"
+
+' GTask relationships
+gtask.remote ..> gtask.data : "uses (mapping & local staging)"
+gtask.data ..> data         : "apply/prepare local changes"
+gtask.remote ..> data       : "may read/write notes via ContentResolver"
+gtask.remote ..> gtask.exception : "throws exceptions"
+
+' Cross-cutting: Android system connectors (stereotypes shown as notes)
+note left of data
+  <<stereotype>> ContentProvider
+  e.g. NotesProvider
+end note
+
+note left of gtask.remote
+  <<stereotype>> Service / Network Client
+  e.g. GTaskSyncService, GTaskClient
+end note
+
+legend right
+  || Package Diagram Legend ||
+  ..> : dependency (UML)
+  package : grouping of related classes/components
+endlegend
+
+@enduml
